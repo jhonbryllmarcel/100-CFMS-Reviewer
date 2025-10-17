@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFMS Exam Reviewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .question-navigator {
+            position: sticky;
+            top: 20px;
+            width: 200px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .navigator-title {
+            font-weight: bold;
+            color: #7c3aed;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            text-align: center;
+        }
+
+        .question-numbers {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .question-number-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .question-number-btn:hover {
+            transform: scale(1.1);
+            border-color: #a78bfa;
+        }
+
+        .question-number-btn.answered {
+            background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 100%);
+            color: white;
+            border-color: #7c3aed;
+        }
+
+        .question-number-btn.current {
+            border-color: #7c3aed;
+            border-width: 3px;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+
+        .navigator-legend {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #e5e7eb;
+            font-size: 0.85em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: #6b7280;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid #e5e7eb;
+            background: white;
+        }
+
+        .legend-box.answered {
+            background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 100%);
+            border-color: #7c3aed;
+        }
+
+        .legend-box.current {
+            border-color: #7c3aed;
+            border-width: 3px;
+        }
+
+        .container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .hide-navigator {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .main-wrapper {
+                flex-direction: column;
+            }
+
+            .question-navigator {
+                position: relative;
+                width: 100%;
+                top: 0;
+            }
+
+            .question-numbers {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .question-container {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #ffeef8 0%, #e0f2fe 100%);
+            border-radius: 15px;
+            border-left: 5px solid #a78bfa;
+            transition: transform 0.2s ease;
+        }
+
+        .question-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(167, 139, 250, 0.2);
+        }
+
+        .question-number {
+            color: #7c3aed;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 12px;
+        }
+
+        .question-text {
+            color: #374151;
+            margin-bottom: 18px;
+            line-height: 1.7;
+            font-size: 1.05em;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option:hover {
+            background: rgba(255, 255, 255, 1);
+            border-color: #c4b5fd;
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(167, 139, 250, 0.15);
+        }
+
+        .option input[type="radio"] {
+            margin-right: 12px;
+            accent-color: #a78bfa;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .option label {
+            cursor: pointer;
+            color: #4b5563;
+            flex: 1;
+        }
+
+        .option input[type="radio"]:checked + span {
+            color: #7c3aed;
+            font-weight: 600;
+        }
+
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 30px;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.5);
+        }
+
+        .submit-btn:disabled {
+            background: #d1d5db;
+            color: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .result-container {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        .result-container h2 {
+            color: #7c3aed;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .score {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 30px 0;
+        }
+
+        .score-text {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #4b5563;
+        }
+
+        .passing {
+            color: #10b981;
+        }
+
+        .failing {
+            color: #ef4444;
+        }
+
+        .restart-btn {
+            display: inline-block;
+            padding: 15px 50px;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 25px;
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4);
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+        }
+
+        .review-btn {
+            display: inline-block;
+            padding: 15px 50px;
+            background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);
+        }
+
+        .review-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.5);
+        }
+
+        .review-container {
+            display: none;
+            padding: 20px 0;
+        }
+
+        .review-container.show {
+            display: block;
+        }
+
+        .review-question {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 15px;
+            border-left: 5px solid #d1d5db;
+        }
+
+        .review-question.correct {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border-left-color: #10b981;
+        }
+
+        .review-question.incorrect {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-left-color: #ef4444;
+        }
+
+        .review-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .review-status {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .review-status.correct {
+            color: #065f46;
+        }
+
+        .review-status.incorrect {
+            color: #991b1b;
+        }
+
+        .review-question-text {
+            color: #374151;
+            margin-bottom: 15px;
+            line-height: 1.7;
+            font-size: 1.05em;
+        }
+
+        .review-answer {
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .review-answer.user-answer {
+            border: 2px solid #7c3aed;
+            background: rgba(167, 139, 250, 0.1);
+        }
+
+        .review-answer.correct-answer {
+            border: 2px solid #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            font-weight: 600;
+        }
+
+        .review-answer.wrong-answer {
+            border: 2px solid #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .answer-label {
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .answer-label.your-answer {
+            color: #7c3aed;
+        }
+
+        .answer-label.correct-label {
+            color: #059669;
+        }
+
+        .back-to-results {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #6b7280;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .back-to-results:hover {
+            background: #4b5563;
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(167, 139, 250, 0.1);
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #a78bfa 0%, #7c3aed 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .exam-container {
+            display: block;
+        }
+
+        .exam-container.hide {
+            display: none;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            margin: 15px 0;
+            font-size: 1.1em;
+        }
+
+        .badge-pass {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+        }
+
+        .badge-fail {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .question-text {
+                font-size: 1em;
+            }
+
+            .score {
+                font-size: 3em;
+            }
+
+            .question-numbers {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div class="question-navigator" id="questionNavigator">
+            <div class="navigator-title">Questions</div>
+            <div class="question-numbers" id="questionNumbers"></div>
+            <div class="navigator-legend">
+                <div class="legend-item">
+                    <div class="legend-box"></div>
+                    <span>Unanswered</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box answered"></div>
+                    <span>Answered</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box current"></div>
+                    <span>Current</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+        <h1>CFMS EXAM REVIEWER</h1>
+        <p class="subtitle">Corporate Financial Management Systems Practice Test (100 Questions)</p>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="exam-container" id="examContainer">
+            <form id="examForm"></form>
+            <button type="button" class="submit-btn" id="submitBtn">Submit Exam</button>
+        </div>
+
+        <div class="result-container" id="resultContainer">
+            <h2>Exam Results</h2>
+            <div class="score" id="scoreDisplay"></div>
+            <div class="score-text" id="scoreText"></div>
+            <button class="review-btn" id="reviewBtn">Review Answers</button>
+            <button class="restart-btn" id="restartBtn">Retake Exam</button>
+        </div>
+
+        <div class="review-container" id="reviewContainer">
+            <button class="back-to-results" id="backToResults">← Back to Results</button>
+            <h2 style="color: #7c3aed; margin-bottom: 30px;">Answer Review</h2>
+            <div id="reviewContent"></div>
+            <button class="restart-btn" id="restartBtn2" style="margin-top: 20px;">Retake Exam</button>
+        </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "Which of the following items should a company report directly in its monthly cash budget?",
+                options: ["Accrued interest on zero-coupon bonds that it issued.", "Cash proceeds from selling one of its divisions.", "New shares issued in a stock split.", "New shares issued in a stock dividend.", "Its monthly depreciation expense."],
+                answer: 1
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["A reduction in inventories would have no effect on the current ratio.", "If a firm increases its sales while holding its inventories constant, then, other things held constant, its inventory turnover ratio will increase.", "A reduction in the inventory turnover ratio will generally lead to an increase in the ROE.", "If a firm increases its sales while holding its inventories constant, then, other things held constant, its fixed assets turnover ratio will decline.", "An increase in inventories would have no effect on the current ratio."],
+                answer: 1
+            },
+            {
+                q: "The risk-free rate is commonly represented by the yield on _____.",
+                options: ["Treasury bills", "Municipal bonds", "Equity securities", "Corporate bonds"],
+                answer: 0
+            },
+            {
+                q: "Dyl Pickle Inc. had credit sales of $3,500,000 last year and its days sales outstanding was DSO = 35 days. What was its average receivables balance, based on a 365-day year?",
+                options: ["$370,017", "$335,616", "$352,397", "$388,518"],
+                answer: 1
+            },
+            {
+                q: "Firms generally choose to finance temporary current assets with short-term debt because:",
+                options: ["The yield curve is normally downward sloping.", "Short-term debt has a higher cost than equity capital.", "Short-term interest rates have traditionally been more stable than long-term interest rates.", "Matching the maturities of assets and liabilities reduces risk under some circumstances, and also because short-term debt is often less expensive than long-term capital.", "A firm that borrows heavily on a long-term basis is more apt to be unable to repay the debt than a firm that borrows short term."],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["A firm can show a large amount of retained earnings on its balance sheet yet need to borrow cash to make required payments.", "If a firm reports a loss on its income statement, then the retained earnings account as shown on the balance sheet will be negative.", "Common equity includes common stock and retained earnings, less accumulated depreciation.", "The retained earnings account as reported on the balance sheet shows the amount of cash that is available for paying dividends.", "Since depreciation increases the firm's net cash provided by operating activities, the more depreciation a company has, the larger its retained earnings will be, other things held constant."],
+                answer: 0
+            },
+            {
+                q: "Diversification helps in reducing ________ in an investment portfolio.",
+                options: ["Systematic risk", "Liquidity", "Unsystematic risk", "Returns"],
+                answer: 2
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["Inverted yield curves can exist for Treasury bonds, but because of default premiums, the corporate yield curve can never be inverted.", "If the yield curve is inverted, short-term bonds have lower yields than long-term bonds.", "The most likely explanation for an inverted yield curve is that investors expect inflation to decrease.", "The higher the maturity risk premium, the higher the probability that the yield curve will be inverted.", "The most likely explanation for an inverted yield curve is that investors expect inflation to increase."],
+                answer: 2
+            },
+            {
+                q: "Assume that Besley Golf Equipment commenced operations on January 1, 2014, and it was granted permission to use the same depreciation calculations for shareholder reporting and income tax purposes. The company planned to depreciate its fixed assets over 15 years, but in December 2014 management realized that the assets would last for only 10 years. The firm's accountants plan to report the 2014 financial statements based on this new information. How would the new depreciation assumption affect the company's financial statements?",
+                options: ["The firm's reported net fixed assets would increase.", "The firm's EBIT would increase.", "The firm's cash position in 2014 and 2015 would increase.", "The firm's reported 2014 earnings per share would increase.", "The provision will increase the company's tax payments."],
+                answer: 2
+            },
+            {
+                q: "Brown Fashions Inc.'s December 31, 2014, balance sheet showed total common equity of $4,050,000 and 200,000 shares of stock outstanding. During 2014, the firm had $450,000 of net income, and it paid $100,000 as dividends. What was the book value per share at 12/31/14, assuming no common stock was either issued or retired during 2014?",
+                options: ["$24.26", "$22.00", "$23.10", "$20.90", "$25.47"],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["Prior to the Enron Scandal in the early 2000s, companies would put verbal information in their annual reports, along with the financial statements. That verbal information was often misleading, so today annual reports can contain only quantitative information: audited financial statements.", "The primary reason the annual report is important in finance is that it is used by investors when they form expectations about the firm's future earnings and dividends, and the riskiness of those cash flows.", "The four most important financial statements provided in the annual report are the balance sheet, income statement, cash budget, and statement of stockholders' equity.", "Assets other than cash are expected to produce cash over time, and the amounts of cash they eventually produce should be exactly the same as the amounts at which the assets are carried on the books.", "The annual report is an internal document prepared by a firm's managers solely for the use of its creditors/lenders."],
+                answer: 1
+            },
+            {
+                q: "Which of the following statements concerning the cash budget is CORRECT?",
+                options: ["Capital Budgeting decisions have no effect on the cash budget until projects go into operation and start producing revenues.", "Changes that affect the DSO do not affect the cash budget.", "Cash Budgets do not include cash inflows from long term sources such as the issuance of bonds.", "Cash Budgets do not include financial items such as interest and dividend payments.", "Depreciation expense is not explicitly included, but depreciation's effects are reflected in the estimated tax payments."],
+                answer: 4
+            },
+            {
+                q: "The _____ Model is used to estimate the price of a bond by discounting its cash flows at the required rate of return.",
+                options: ["Present Value", "Arbitrage Pricing", "Capital Asset Pricing", "Efficient Market"],
+                answer: 0
+            },
+            {
+                q: "A firm's new president wants to strengthen the company's financial position. Which of the following actions would make it financially stronger?",
+                options: ["Increase accounts payable while holding sales constant.", "Increase accounts receivable while holding sales constant.", "Increase EBIT while holding sales and assets constant.", "Increase inventories while holding sales constant.", "Increase notes payable while holding sales constant."],
+                answer: 2
+            },
+            {
+                q: "Managers should under no condition take actions that increase their firm's risk relative to the market, regardless of how much those actions would increase the firm's expected rate of return.",
+                options: ["True", "False"],
+                answer: 1
+            },
+            {
+                q: "The risk that interest rates will decline, and that decline will lead to a decline in the income provided by a bond portfolio as interest and maturity payments are reinvested, is called 'reinvestment rate risk.'",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Inflation is expected to increase steadily over the next 10 years; there is a positive maturity risk premium on both Treasury and Corporate Bonds, and the real risk-free rate of interest is expected to remain constant. Which of the following statements is CORRECT?",
+                options: ["The yield on 7-year Treasury securities must exceed the yield on 10-year Treasury securities.", "The yield on 10-year Treasury securities must exceed the yield on 7-year Treasury securities.", "The yield on 10-year corporate bonds must be equal to the yield on 10-year Treasury bonds.", "The yield on 10-year Treasury securities must be less than the yield on 7-year Treasury securities.", "The Treasury yield curve must be flat."],
+                answer: 1
+            },
+            {
+                q: "Assume that the current corporate bond yield curve is upward-sloping. Under this condition, we can be sure that:",
+                options: ["The economy is booming.", "Inflation is expected to decline in the future.", "Maturity risk premiums could help to explain the yield curve's upward slope.", "Long-term bonds have lower yields than short-term bonds.", "Investors expect short-term interest rates to decline in the future."],
+                answer: 2
+            },
+            {
+                q: "A bond selling below its face value is said to be selling at a _______.",
+                options: ["Premium", "Par", "Discount", "Coupon", "Nominal value"],
+                answer: 2
+            },
+            {
+                q: "Each stock's rate of return in a given year consists of a dividend yield (which might be zero) plus a capital gains yield (which could be positive, negative, or zero). Such returns are calculated for all the stocks in the S&P 500. A simple average of those returns (which gives equal weight to each company in the S&P 500) is then calculated. That average is called 'the return on the S&P Index,' and it is often used as an indicator of the 'return on the market.'",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Other things held constant, which of the following will cause an increase in net working capital?",
+                options: ["Long-term bonds are retired with the proceeds of a preferred stock issue.", "Cash is used to buy marketable securities.", "Merchandise is sold at a profit, but the sale is on credit.", "Missing inventory is written off against retained earnings.", "A cash dividend is declared and paid."],
+                answer: 2
+            },
+            {
+                q: "Financial institutions are more diversified today than in the past when federal laws kept investment banks, commercial banks, insurance companies, and similar organizations separate. Today, larger financial services corporations offer a variety of services, ranging from checking accounts to insurance to underwriting securities to stock brokerage.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Since the market return represents the expected return on an average stock, the market return reflects a certain amount of risk. As a result, there exists a market risk premium, which is the amount over and above the risk-free rate that is required to compensate stock investors for assuming an average amount of risk.",
+                options: ["False", "True"],
+                answer: 1
+            },
+            {
+                q: "When investors react in a compounding manner to market trends, this is often called __________ behavior.",
+                options: ["Conservative", "Herding", "Aggressive", "Defensive"],
+                answer: 1
+            },
+            {
+                q: "Helena Furnishings wants to reduce its cash conversion cycle. Which of the following actions should it take?",
+                options: ["Increase average inventory without increasing sales.", "Start paying its bills sooner, which would reduce the average accounts payable but not affect sales.", "Sell common stock to retire long-term bonds.", "Sell an issue of long-term bonds and use the proceeds to buy back some of its common stock.", "Take steps to reduce the DSO."],
+                answer: 4
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["Dividends paid reduce the net income that is reported on a company's income statement.", "If a company pays more in dividends than it generates in net income, its retained earnings as reported on the balance sheet will decline from the previous year's balance.", "Accounts receivable are reported as a current liability on the balance sheet.", "If a company uses some of its bank deposits to buy short-term, highly liquid marketable securities, this will cause a decline in its current assets as shown on the balance sheet.", "If a company issues new long-term bonds to purchase fixed assets during the current year, this will increase both its reported current assets and current liabilities at the end of the year."],
+                answer: 1
+            },
+            {
+                q: "Money markets are markets for",
+                options: ["Long-term bonds", "Foreign currencies", "Consumer automobile loans", "Short-term debt securities such as Treasury bills and commercial paper", "Common stocks"],
+                answer: 3
+            },
+            {
+                q: "A firm buys on terms of 3/15, net 45. It does not take the discount and generally pays after 60 days. What is the nominal annual percentage cost of its non-free trade credit, based on a 365-day year?",
+                options: ["30.35%", "33.39%", "25.09%", "27.59%"],
+                answer: 2
+            },
+            {
+                q: "Which of the following statements is most consistent with efficient inventory management?",
+                options: ["Relatively low DSO", "Low incidence of production schedule disruptions", "Below-average inventory turnover ratio", "Below-average total assets turnover ratio", "Relatively high current ratio"],
+                answer: 1
+            },
+            {
+                q: "Primary markets are large and important, while secondary markets are smaller and less important.",
+                options: ["True", "False"],
+                answer: 1
+            },
+            {
+                q: "Dewey Corporation has the following data (in thousands). Assuming a 365-day year, what is the firm's cash conversion cycle?\nAnnual sales = 45,000\nAnnual cost of goods sold = 31,500\nInventory = 4,000\nAccounts receivable = 2,000\nAccounts payable = 2,400",
+                options: ["35 days", "28 days", "25 days", "31 days"],
+                answer: 0
+            },
+            {
+                q: "The term IPO stands for 'individual purchase order,' as when an individual places an order to buy a stock.",
+                options: ["True", "False"],
+                answer: 1
+            },
+            {
+                q: "Assume that interest rates on 20-year Treasury and corporate bonds with different ratings are as follows:\nT-bond = 7.72% | AAA = 8.72% | A = 9.64% | BBB = 10.18%\nThe differences in rates among these issues were most probably caused primarily by:",
+                options: ["Real risk-free rate differences", "Tax effects", "Default and liquidity risk differences", "Maturity risk differences", "Inflation differences"],
+                answer: 2
+            },
+            {
+                q: "Casey Communications issued new common stock and used the proceeds to pay off some of its short-term notes payable. This action had no effect on total assets or operating income. Which effect would occur?",
+                options: ["The company's times interest earned ratio decreased.", "The company's basic earning power ratio increased.", "The company's equity multiplier increased.", "The company's current ratio increased.", "The company's total debt-to-total-capital ratio increased."],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements best describes what you should expect if you randomly select stocks and add them to your portfolio?",
+                options: ["Adding more such stocks will reduce the portfolio's market risk but not its unsystematic risk.", "Adding more such stocks will reduce the portfolio's unsystematic, or diversifiable, risk.", "Adding more such stocks will reduce the portfolio's beta coefficient and thus its systematic risk.", "Adding more such stocks will have no effect on the portfolio's risk.", "Adding more such stocks will increase the portfolio's expected rate of return."],
+                answer: 1
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["If the maturity risk premium (MRP) equals zero, the yield curve must be flat.", "Because long-term bonds are riskier than short term bonds, yields on long term Treasury bonds will always be higher than yields on short-term T-Bonds.", "If inflation is expected to increase in the future, and if the maturity risk premium (MRP) is greater than zero, then the Treasury yield curve will have an upward slope.", "If the maturity risk premium (MRP) is greater than zero, then yield curve must have an upward slope."],
+                answer: 2
+            },
+            {
+                q: "Which of the following statements is NOT CORRECT?",
+                options: ["When stock in a closely held corporation is offered to the public for the first time, the transaction is called 'going public, or an IPO,' and the market for such stock is called the new issue or IPO market.", "When a corporation's shares are owned by a few individuals, we say that the firm is 'closely, or privately, held.'", "It is possible for a firm to go public, and yet not raise any additional new capital for the firm itself.", "'Going Public' establishes a firm's true intrinsic value and ensures that a liquid market will always exist for the firm's shares.", "The stock of publicly owned companies must generally be registered with and reported to a regulatory agency such as the SEC."],
+                answer: 3
+            },
+            {
+                q: "If a firm buys on terms 2/10, net 30, it should pay as early as possible during the discount period to lower its cost of trade credit.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Companies E and P each reported the same earnings per share (EPS), but Company E's stock trades at a higher price. Which of the following statements is CORRECT?",
+                options: ["Company E probably has fewer growth opportunities.", "Company E trades at a higher P/E ratio.", "Company E must have a higher market-to-book ratio.", "Company E must pay a lower dividend.", "Company E is probably judged by investors to be riskier."],
+                answer: 1
+            },
+            {
+                q: "When market interest rates rise, the price of existing bonds typically _______.",
+                options: ["Increases", "Fluctuates unpredictably", "Decreases", "Remains the same"],
+                answer: 2
+            },
+            {
+                q: "Bauer Software's current balance sheet shows total common equity of $5,125,000. The company has 530,000 shares of stock outstanding, and they sell at a price of $27.50 per share. By how much do the firm's market and book values per share differ?",
+                options: ["$20.64", "$18.72", "$21.67", "$17.83", "$19.66"],
+                answer: 3
+            },
+            {
+                q: "In the context of investment strategies, _____ refers to tendency to focus on recent market events when making investment decisions.",
+                options: ["Hindsight", "Ossification", "Cognitive Dissonance", "Momentum"],
+                answer: 3
+            },
+            {
+                q: "The annual rate of return on any given stock can be found as the stock's dividend for the year plus the change in the stock's price during the year, divided by its beginning of year price. If you obtain such data on a large portfolio of stocks, like those in the S&P 500, find the rate of return of each stock, and then average those returns, this would give you an idea of stock market returns for the year in question.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Suppose the real risk-free rate is 3.50% and the future rate of inflation is expected to be constant at 2.20%. What rate of return would you expect on a 1-year Treasury security, assuming the pure expectations theory is valid? Disregard cross-product terms, i.e., if averaging is required, use the arithmetic average.",
+                options: ["5.42%", "6.28%", "5.99%", "5.70%", "5.14%"],
+                answer: 3
+            },
+            {
+                q: "The _____ is the value of a bond at maturity when the principal is repaid.",
+                options: ["Yield to maturity", "Face Value", "Market Rate", "Current Price"],
+                answer: 1
+            },
+            {
+                q: "Which of the following would indicate an improvement in a company's financial position, holding other things constant?",
+                options: ["The profit margin declines.", "The times-interest-earned ratio declines.", "The total debt to total capital ratio increases.", "The inventory and total assets turnover ratios both decline.", "The current and quick ratios both increase."],
+                answer: 4
+            },
+            {
+                q: "If the price expectations theory is correct, a downward-sloping yield curve indicates that interest rates are expected to decline in the future.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Which of the following statements is correct?",
+                options: ["The statement of cash needs tells us how much cash the firm will require during some future period, generally a month or a year.", "The four most important financial statements provided in the annual report are the balance sheet, income statement, cash budget, and the statement of stockholder's equity.", "The balance sheet gives us a picture of the firm's financial position at a point in time.", "The statement of cash flows tells us how much cash the firm must pay out in interest during the year.", "The income statement gives us a picture of the firm's financial position at a point in time."],
+                answer: 2
+            },
+            {
+                q: "A publicly owned corporation is a company whose shares are held by the investing public, which may include other corporations as well as institutional investors.",
+                options: ["False", "True"],
+                answer: 1
+            },
+            {
+                q: "The _____ is a financial statement that summarizes the revenues and expenses over a period of time.",
+                options: ["Equity Statement", "Balance Sheet", "Cash Flow Statement", "Income Statement"],
+                answer: 3
+            },
+            {
+                q: "A financial intermediary is an entity that collects funds from investors and lends them to individuals or organizations in need of capital. An example of this would be a bank that accepts deposits and uses those funds to provide long-term mortgage loans.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Today's financial institutions are much more diverse compared to the past, when federal laws strictly separated investment banks, commercial banks, insurance companies, and similar entities. Modern financial services corporations now offer a broad spectrum of products, from basic checking accounts and insurance to underwriting securities and providing stock brokerage services.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "You recently sold 200 shares of Tesla stock through a broker. This would be classified as:",
+                options: ["A money market transaction", "A primary market transaction", "A secondary market transaction", "A futures market transaction", "An over-the-counter market transaction"],
+                answer: 2
+            },
+            {
+                q: "If investors expect inflation to be zero, the nominal return on a short-term U.S. Treasury bond will be equivalent to the real risk-free rate, r*.",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Which of the following factors is most likely to cause an increase in nominal interest rates?",
+                options: ["Households cut back on spending and boost their savings", "A new technology, such as the Internet, is introduced, leading to greater investment opportunities", "Expected inflation decreases", "The economy enters a recession", "The Federal Reserve takes actions to stimulate economic growth"],
+                answer: 1
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["The New York Stock Exchange operates as an auction market and has a physical location", "Home mortgage loans are traded in the money market", "Selling shares of stock through a broker qualifies as a primary market transaction", "Capital markets are focused solely on common stocks and other equity securities", "Although the lines are becoming less clear, investment banks typically focus on lending money, while commercial banks primarily assist companies in raising capital from external sources"],
+                answer: 0
+            },
+            {
+                q: "The risk associated with interest rates rising, leading to a decrease in the value of existing bonds, is referred to as 'interest rate risk' or 'price risk.'",
+                options: ["True", "False"],
+                answer: 0
+            },
+            {
+                q: "Assuming the current corporate bond yield curve is upward sloping, we can confidently infer that:",
+                options: ["Inflation is not expected to decrease in the future", "The economy is likely not experiencing a recession", "Long-term bonds are not necessarily a better investment than short-term bonds", "The upward slope of the yield curve may be influenced by maturity risk premiums", "Long-term interest rates are generally more volatile compared to short-term rates"],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements is most accurate?",
+                options: ["Retained earnings, as shown on the balance sheet, indicate the cash available for a company to distribute as dividends to shareholders", "70% of the interest income earned by corporations is exempt from taxable income", "70% of the dividends received by corporations are excluded from taxable income", "Investors must pay the highest individual tax rate on long-term capital gains because taxes are due only when the gain is realized", "The corporate tax system encourages equity financing, as dividend payments are tax-deductible for corporations"],
+                answer: 2
+            },
+            {
+                q: "If a company issues new shares of stock to raise funds for expansion, this would be an example of a:",
+                options: ["Secondary market transaction", "Money market transaction", "Derivative market transaction", "Primary market transaction", "Futures market transaction"],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements is CORRECT?",
+                options: ["The capital gains yield is equal to the annual dividend divided by the current stock price.", "If a stock's expected dividend yield is zero, the expected capital gains yield must also be zero.", "The dividend yield on a stock must always be less than the expected capital gains yield.", "The expected total return on a stock is the sum of the expected dividend yield and the expected capital gains yield.", "The capital gains yield is the dividend yield multiplied by the growth rate of dividends."],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements is CORRECT about capital structure?",
+                options: ["The optimal capital structure maximizes the firm's weighted average cost of capital (WACC).", "The optimal capital structure minimizes the firm's cost of equity.", "The optimal capital structure is the one that maximizes the firm's intrinsic value.", "The optimal capital structure is the one that maximizes the debt-to-equity ratio.", "Capital structure is not related to a firm's market value."],
+                answer: 2
+            },
+            {
+                q: "Which of the following is NOT one of the five main concepts in Behavioral Finance?",
+                options: ["Herd behavior", "Anchoring", "Mental accounting", "Yield curve analysis", "Self-attribution"],
+                answer: 3
+            },
+            {
+                q: "Which behavioral bias occurs when investors tend to invest in what they are most familiar with, such as domestic companies or local businesses?",
+                options: ["Overconfidence bias", "Familiarity bias", "Loss aversion", "Herd behavior", "Anchoring bias"],
+                answer: 1
+            },
+            {
+                q: "Which of the following best describes loss aversion?",
+                options: ["Investors prefer investments with high returns regardless of risk.", "Investors place more weight on avoiding losses than achieving gains.", "Investors believe they can predict future market movements based on past events.", "Investors attribute success to luck rather than skill.", "Investors prefer to follow others' investment behavior."],
+                answer: 1
+            },
+            {
+                q: "Which statement best describes the Efficient Market Hypothesis (EMH)?",
+                options: ["Stock prices are always undervalued compared to intrinsic value.", "Stock prices fully reflect all available information at any given time.", "Investors can consistently earn above-average returns using technical analysis.", "Behavioral biases have no effect on stock prices.", "Markets are always perfectly predictable."],
+                answer: 1
+            },
+            {
+                q: "Which of the following is NOT a component of the Fisher Effect equation for nominal interest rates?",
+                options: ["Real risk-free rate", "Inflation premium", "Default risk premium", "Exchange rate premium", "Maturity risk premium"],
+                answer: 3
+            },
+            {
+                q: "Which of the following statements is CORRECT regarding monetary policy?",
+                options: ["Contractionary monetary policy increases money supply and stimulates growth.", "Expansionary monetary policy is designed to decrease inflation by raising interest rates.", "The central bank uses tools such as open market operations and reserve requirements to influence interest rates.", "Lowering interest rates discourages borrowing and spending.", "Expansionary policy reduces unemployment by restricting credit."],
+                answer: 2
+            },
+            {
+                q: "Which of the following best describes a normal yield curve?",
+                options: ["A downward-sloping curve showing lower long-term rates than short-term rates.", "A flat curve showing equal short- and long-term rates.", "An upward-sloping curve showing higher long-term rates than short-term rates.", "A curve that fluctuates due to random market conditions.", "A curve where intermediate rates are the lowest."],
+                answer: 2
+            },
+            {
+                q: "A company's equity valuation using the discounted cash flow (DCF) approach is based primarily on:",
+                options: ["Comparing the company to competitors in the same sector.", "Historical transaction prices of similar companies.", "The fair market value of the company's net assets.", "The present value of the company's expected future cash flows.", "The company's book value as shown on its balance sheet."],
+                answer: 3
+            },
+            {
+                q: "Which of the following is not an objective of tax planning?",
+                options: ["Reducing tax liability", "Maximizing after-tax income", "Avoiding all taxes through illegal means", "Optimizing timing of income and expenses", "Achieving tax efficiency"],
+                answer: 2
+            },
+            {
+                q: "Which of the following is considered a liquidity ratio?",
+                options: ["Return on Equity (ROE)", "Current Ratio", "Debt-to-Equity Ratio", "Price-to-Earnings Ratio", "Profit Margin"],
+                answer: 1
+            },
+            {
+                q: "Which of the following ratios measures a company's ability to generate profit relative to its total assets?",
+                options: ["Return on Assets (ROA)", "Quick Ratio", "Current Ratio", "Debt Ratio", "Earnings per Share (EPS)"],
+                answer: 0
+            },
+            {
+                q: "Which of the following financial statements reports a company's financial position at a specific point in time?",
+                options: ["Income Statement", "Cash Flow Statement", "Statement of Retained Earnings", "Balance Sheet", "Statement of Comprehensive Income"],
+                answer: 3
+            },
+            {
+                q: "Which of the following financial statements shows how much cash a company generates and uses during a given period?",
+                options: ["Income Statement", "Balance Sheet", "Cash Flow Statement", "Statement of Retained Earnings", "Notes to Financial Statements"],
+                answer: 2
+            },
+            {
+                q: "Which of the following ratios would an investor use to assess a company's leverage?",
+                options: ["Debt-to-Equity Ratio", "Gross Profit Margin", "Current Ratio", "Price-to-Book Ratio", "Inventory Turnover"],
+                answer: 0
+            },
+            {
+                q: "Which of the following is not a main section of a cash flow statement?",
+                options: ["Cash Flow from Operations", "Cash Flow from Investing", "Cash Flow from Financing", "Cash Flow from Dividends", "All of the above are main sections"],
+                answer: 3
+            },
+            {
+                q: "Free Cash Flow (FCF) is generally calculated as:",
+                options: ["Net Income + Depreciation + Amortization", "Cash Flow from Operations – Capital Expenditures", "Operating Income – Dividends Paid", "Net Profit Margin × Sales", "Earnings Before Tax – Operating Expenses"],
+                answer: 1
+            },
+            {
+                q: "Which of the following best describes the purpose of financial modeling?",
+                options: ["To record daily financial transactions", "To forecast future financial performance based on assumptions", "To file tax returns efficiently", "To prepare audited financial statements", "To determine compliance with accounting standards"],
+                answer: 1
+            },
+            {
+                q: "Which of the following is an example of horizontal analysis?",
+                options: ["Comparing a company's current-year revenues to the previous year's revenues", "Comparing revenue and expenses as a percentage of total sales", "Calculating net profit margin", "Assessing the relationship between current assets and current liabilities", "Evaluating return on equity"],
+                answer: 0
+            },
+            {
+                q: "Which of the following statements about financial reporting is CORRECT?",
+                options: ["Financial reporting is only required for private companies.", "Financial reporting provides information used by stakeholders to make economic decisions.", "Financial reporting focuses only on tax compliance.", "Financial reporting excludes the disclosure of liabilities.", "Financial reporting is optional for corporations."],
+                answer: 1
+            },
+            {
+                q: "Which of the following is not one of the three major financial statements?",
+                options: ["Balance Sheet", "Income Statement", "Cash Flow Statement", "Statement of Marketing Expenses", "All of the above are major statements"],
+                answer: 3
+            },
+            {
+                q: "Which of the following is a primary objective of bank regulation?",
+                options: ["To maximize bank profits", "To encourage risky lending practices", "To ensure the safety and stability of the financial system", "To eliminate competition among banks", "To increase government borrowing"],
+                answer: 2
+            },
+            {
+                q: "Which type of banking risk refers to the chance that a borrower will fail to meet their obligations?",
+                options: ["Operational Risk", "Market Risk", "Credit Risk", "Reputational Risk", "Liquidity Risk"],
+                answer: 2
+            },
+            {
+                q: "Which of the following is an example of market risk?",
+                options: ["A company suffers losses due to employee theft.", "A bank experiences a drop in its bond portfolio value due to rising interest rates.", "A customer defaults on a business loan.", "An employee inputs incorrect data in a financial report.", "A company's CEO faces reputational damage."],
+                answer: 1
+            },
+            {
+                q: "Which of the following statements is TRUE regarding liquidity risk?",
+                options: ["It is the risk of not being able to convert assets into cash quickly without significant loss.", "It occurs when a company borrows more than its total assets.", "It refers to the risk of a company's reputation being damaged.", "It applies only to insurance companies.", "It is eliminated through diversification."],
+                answer: 0
+            },
+            {
+                q: "Which of the following is not part of the risk management process in banking?",
+                options: ["Risk identification", "Risk assessment", "Risk mitigation", "Risk marketing", "Risk monitoring"],
+                answer: 3
+            },
+            {
+                q: "Which of the following describes a financial institution?",
+                options: ["A company that only provides marketing and branding services", "An organization that manages and facilitates the flow of money in an economy", "A government agency that regulates foreign trade", "A company that produces and sells consumer goods", "A private firm that provides technology solutions to banks"],
+                answer: 1
+            },
+            {
+                q: "Which of the following best describes a financial market?",
+                options: ["A place where goods and services are sold directly to consumers", "A system where buyers and sellers trade financial securities and instruments", "A government agency that sets interest rates", "A legal entity that issues business licenses", "A nonprofit organization that promotes social responsibility"],
+                answer: 1
+            },
+            {
+                q: "Which of the following best explains why financial institutions are important?",
+                options: ["They provide loans, investments, and payment systems that support economic activity.", "They serve only large corporations and government entities.", "They exist solely to regulate money supply.", "They focus only on consumer marketing and advertising.", "They eliminate the need for central banks."],
+                answer: 0
+            },
+            {
+                q: "Which of the following statements about dividends is CORRECT?",
+                options: ["Dividends reduce a company's cash position but do not affect retained earnings.", "Dividends must be paid quarterly to all shareholders equally.", "A company's board of directors can elect to pay dividends or retain earnings.", "Dividend payments increase the market value of a company's stock.", "Common shareholders have priority over preferred shareholders for dividend payments."],
+                answer: 2
+            },
+            {
+                q: "The net present value (NPV) method for evaluating capital projects assumes that positive cash flows are reinvested at:",
+                options: ["The risk-free rate", "The company's cost of capital", "The weighted average cost of capital (WACC)", "The project's internal rate of return", "The inflation rate"],
+                answer: 2
+            },
+            {
+                q: "Which of the following is NOT a characteristic of an efficient capital market?",
+                options: ["Security prices fully reflect all available information.", "Transaction costs are minimal.", "Traders cannot consistently earn abnormal returns.", "Information is readily available to all investors.", "Stock prices are always equal to their intrinsic value."],
+                answer: 4
+            },
+            {
+                q: "A company's operating leverage measures:",
+                options: ["The percentage of debt in its capital structure.", "The sensitivity of operating income to changes in sales.", "The ability to meet short-term obligations.", "The efficiency of converting assets into revenue.", "The stability of its dividend payments."],
+                answer: 1
+            },
+            {
+                q: "Which of the following scenarios would most likely increase a company's beta coefficient?",
+                options: ["An increase in diversification of business operations.", "A decrease in operating leverage.", "An increase in financial leverage.", "A decrease in market volatility.", "An improvement in the company's credit rating."],
+                answer: 2
+            },
+            {
+                q: "The Gordon Growth Model is used to estimate stock value assuming:",
+                options: ["Dividends grow at a constant rate indefinitely.", "The company will be sold within five years.", "Stock prices follow a random walk.", "Earnings grow faster than dividends.", "The company maintains a constant debt-to-equity ratio."],
+                answer: 0
+            },
+            {
+                q: "Which of the following would decrease a company's acid-test ratio (quick ratio)?",
+                options: ["A decrease in accounts payable.", "An increase in inventory.", "An increase in prepaid expenses.", "A decrease in accounts receivable.", "A payment of dividends in cash."],
+                answer: 4
+            },
+            {
+                q: "A firm's weighted average cost of capital (WACC) is minimized when:",
+                options: ["The company uses 100% equity financing.", "The company uses 100% debt financing.", "There is an optimal capital structure that balances the costs of debt and equity.", "The company minimizes its operating expenses.", "The firm maximizes its market share in its industry."],
+                answer: 2
+            },
+            {
+                q: "Which of the following statements about the relationship between systematic risk and stock returns is CORRECT?",
+                options: ["Higher systematic risk always leads to higher stock returns.", "Stocks with lower betas should have lower expected returns.", "Diversification can eliminate systematic risk entirely.", "The relationship between systematic risk and returns is positive and linear according to the CAPM.", "Investors are compensated only for unsystematic risk."],
+                answer: 3
+            },
+
+            {
+                q: "According to the Capital Asset Pricing Model (CAPM), what is the expected return on a stock with a beta of zero?",
+                options: ["Equal to the risk-free rate.","Equal to the market return.","Higher than the market return.",
+                  "Lower than the risk-free rate.","Cannot be determined without knowing the stock’s standard deviation."],
+                answer: 0
+            }
+        ];
+
+        const examForm = document.getElementById('examForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const examContainer = document.getElementById('examContainer');
+        const resultContainer = document.getElementById('resultContainer');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const scoreText = document.getElementById('scoreText');
+        const restartBtn = document.getElementById('restartBtn');
+        const restartBtn2 = document.getElementById('restartBtn2');
+        const progressFill = document.getElementById('progressFill');
+        const reviewBtn = document.getElementById('reviewBtn');
+        const reviewContainer = document.getElementById('reviewContainer');
+        const reviewContent = document.getElementById('reviewContent');
+        const backToResults = document.getElementById('backToResults');
+        const questionNavigator = document.getElementById('questionNavigator');
+        const questionNumbers = document.getElementById('questionNumbers');
+        
+        let userAnswers = [];
+        let currentQuestion = 0;
+        let shuffledQuestions = [];
+
+        // Fisher-Yates shuffle algorithm
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function initializeQuestions() {
+            shuffledQuestions = shuffleArray(questions);
+        }
+
+        function createNavigator() {
+            questionNumbers.innerHTML = '';
+            shuffledQuestions.forEach((_, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'question-number-btn';
+                btn.textContent = index + 1;
+                btn.dataset.questionIndex = index;
+                btn.addEventListener('click', () => scrollToQuestion(index));
+                questionNumbers.appendChild(btn);
+            });
+        }
+
+        function updateNavigator() {
+            const buttons = questionNumbers.querySelectorAll('.question-number-btn');
+            buttons.forEach((btn, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                btn.classList.toggle('answered', selected !== null);
+                btn.classList.remove('current');
+            });
+
+            // Highlight current visible question
+            updateCurrentQuestion();
+        }
+
+        function updateCurrentQuestion() {
+            const questionContainers = document.querySelectorAll('.question-container');
+            const buttons = questionNumbers.querySelectorAll('.question-number-btn');
+            
+            let currentIndex = 0;
+            const scrollPosition = window.scrollY + window.innerHeight / 3;
+            
+            questionContainers.forEach((container, index) => {
+                const rect = container.getBoundingClientRect();
+                const containerTop = rect.top + window.scrollY;
+                if (scrollPosition >= containerTop) {
+                    currentIndex = index;
+                }
+            });
+            
+            buttons.forEach((btn, index) => {
+                btn.classList.toggle('current', index === currentIndex);
+            });
+            currentQuestion = currentIndex;
+        }
+
+        function scrollToQuestion(index) {
+            const questionContainers = document.querySelectorAll('.question-container');
+            if (questionContainers[index]) {
+                questionContainers[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        window.addEventListener('scroll', updateCurrentQuestion);
+
+        function renderQuestions() {
+            examForm.innerHTML = '';
+            shuffledQuestions.forEach((question, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-container';
+                
+                const questionNumber = document.createElement('div');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `Question ${index + 1}`;
+                
+                const questionText = document.createElement('div');
+                questionText.className = 'question-text';
+                questionText.textContent = question.q;
+                
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'options';
+                
+                question.options.forEach((option, optIndex) => {
+                    const optionLabel = document.createElement('label');
+                    optionLabel.className = 'option';
+                    
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = `q${index}`;
+                    radio.value = optIndex;
+                    
+                    const labelText = document.createElement('span');
+                    labelText.textContent = `${String.fromCharCode(65 + optIndex)}. ${option}`;
+                    
+                    optionLabel.appendChild(radio);
+                    optionLabel.appendChild(labelText);
+                    optionsDiv.appendChild(optionLabel);
+                });
+                
+                questionDiv.appendChild(questionNumber);
+                questionDiv.appendChild(questionText);
+                questionDiv.appendChild(optionsDiv);
+                examForm.appendChild(questionDiv);
+            });
+        }
+
+        function updateProgress() {
+            const totalQuestions = shuffledQuestions.length;
+            let answeredQuestions = 0;
+            
+            shuffledQuestions.forEach((_, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                if (selected) answeredQuestions++;
+            });
+            
+            const percentage = (answeredQuestions / totalQuestions) * 100;
+            progressFill.style.width = percentage + '%';
+            updateNavigator();
+        }
+
+        examForm.addEventListener('change', updateProgress);
+
+        submitBtn.addEventListener('click', () => {
+            let score = 0;
+            let answered = 0;
+            userAnswers = [];
+            
+            shuffledQuestions.forEach((question, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                if (selected) {
+                    answered++;
+                    const userAnswer = parseInt(selected.value);
+                    userAnswers.push(userAnswer);
+                    if (userAnswer === question.answer) {
+                        score++;
+                    }
+                } else {
+                    userAnswers.push(null);
+                }
+            });
+            
+            if (answered < shuffledQuestions.length) {
+                alert(`Please answer all questions. You have ${shuffledQuestions.length - answered} unanswered question(s).`);
+                return;
+            }
+            
+            const percentage = Math.round((score / shuffledQuestions.length) * 100);
+            const passing = percentage >= 75;
+            
+            examContainer.classList.add('hide');
+            resultContainer.classList.add('show');
+            questionNavigator.classList.add('hide-navigator');
+            
+            scoreDisplay.textContent = `${score} / ${shuffledQuestions.length}`;
+            scoreDisplay.className = passing ? 'score passing' : 'score failing';
+            
+            const badgeClass = passing ? 'badge-pass' : 'badge-fail';
+            const statusText = passing ? '🎉 Congratulations! You Passed!' : '😔 Unfortunately, You Did Not Pass';
+            
+            scoreText.innerHTML = `
+                <div class="result-badge ${badgeClass}">
+                    ${statusText}
+                </div>
+                <div style="font-size: 1.5em; margin: 20px 0;">
+                    <strong>Your Score: ${percentage}%</strong>
+                </div>
+                <div style="color: #6b7280; font-size: 1.1em;">
+                    ✓ Correct Answers: ${score}<br>
+                    ✗ Wrong Answers: ${shuffledQuestions.length - score}<br>
+                    📊 Passing Score: 75%
+                </div>
+            `;
+        });
+
+        reviewBtn.addEventListener('click', () => {
+            resultContainer.classList.remove('show');
+            reviewContainer.classList.add('show');
+            questionNavigator.classList.add('hide-navigator');
+            generateReview();
+            window.scrollTo(0, 0);
+        });
+
+        backToResults.addEventListener('click', () => {
+            reviewContainer.classList.remove('show');
+            resultContainer.classList.add('show');
+            questionNavigator.classList.add('hide-navigator');
+            window.scrollTo(0, 0);
+        });
+
+        function generateReview() {
+            reviewContent.innerHTML = '';
+            
+            shuffledQuestions.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === question.answer;
+                
+                const reviewDiv = document.createElement('div');
+                reviewDiv.className = `review-question ${isCorrect ? 'correct' : 'incorrect'}`;
+                
+                const header = document.createElement('div');
+                header.className = 'review-header';
+                header.innerHTML = `
+                    <span style="font-weight: bold; font-size: 1.1em; color: #7c3aed;">Question ${index + 1}</span>
+                    <span class="review-status ${isCorrect ? 'correct' : 'incorrect'}">
+                        ${isCorrect ? '✓ Correct' : '✗ Incorrect'}
+                    </span>
+                `;
+                
+                const questionText = document.createElement('div');
+                questionText.className = 'review-question-text';
+                questionText.textContent = question.q;
+                
+                reviewDiv.appendChild(header);
+                reviewDiv.appendChild(questionText);
+                
+                if (!isCorrect) {
+                    const yourAnswerDiv = document.createElement('div');
+                    yourAnswerDiv.className = 'review-answer wrong-answer';
+                    yourAnswerDiv.innerHTML = `
+                        <span class="answer-label your-answer">Your Answer:</span>
+                        ${String.fromCharCode(65 + userAnswer)}. ${question.options[userAnswer]}
+                    `;
+                    reviewDiv.appendChild(yourAnswerDiv);
+                }
+                
+                const correctAnswerDiv = document.createElement('div');
+                correctAnswerDiv.className = `review-answer ${isCorrect ? 'user-answer correct-answer' : 'correct-answer'}`;
+                correctAnswerDiv.innerHTML = `
+                    <span class="answer-label correct-label">${isCorrect ? 'Your Answer (Correct):' : 'Correct Answer:'}</span>
+                    ${String.fromCharCode(65 + question.answer)}. ${question.options[question.answer]}
+                `;
+                reviewDiv.appendChild(correctAnswerDiv);
+                
+                reviewContent.appendChild(reviewDiv);
+            });
+        }
+        
+        function restartExam() {
+            // Shuffle questions for new exam
+            initializeQuestions();
+            
+            examForm.reset();
+            userAnswers = [];
+            examContainer.classList.remove('hide');
+            resultContainer.classList.remove('show');
+            reviewContainer.classList.remove('show');
+            questionNavigator.classList.remove('hide-navigator');
+            progressFill.style.width = '0%';
+            
+            // Re-render with new shuffled questions
+            createNavigator();
+            renderQuestions();
+            updateNavigator();
+            window.scrollTo(0, 0);
+        }
+
+        restartBtn.addEventListener('click', restartExam);
+        restartBtn2.addEventListener('click', restartExam);
+        
+        // Initialize on first load
+        initializeQuestions();
+        createNavigator();
+        renderQuestions();
+        updateNavigator();
+    </script>
+</body>
+</html>
